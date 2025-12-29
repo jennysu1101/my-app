@@ -1,61 +1,49 @@
-import { Table, Button } from "antd";
+import { Table, Button, Space, Typography } from "antd";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { listCustomers } from "../store/mockDb";
+
+const { Title } = Typography;
 
 export default function CustomerList() {
   const navigate = useNavigate();
+  const [rows, setRows] = useState([]);
 
-  // 假資料
-  const data = [
-    { key: "1", name: "王小明", phone: "0912345678" },
-    { key: "2", name: "陳大華", phone: "0987654321" },
-  ];
+  useEffect(() => {
+    setRows(listCustomers());
+  }, []);
 
   const columns = [
+    { title: "客戶編號", dataIndex: "id", width: 140 },
     { title: "姓名", dataIndex: "name" },
-    { title: "電話", dataIndex: "phone" },
+    { title: "電話", dataIndex: "phone", width: 180 },
+    { title: "地址", dataIndex: "address" },
   ];
 
   return (
-    <div style={{ width: 600, margin: "40px auto" }}>
-      <h2>客戶管理</h2>
+    <div>
+      <Title level={3} style={{ marginTop: 0 }}>
+        客戶管理
+      </Title>
 
-      {/* 新增客戶按鈕 */}
-      <Button
-        type="primary"
-        style={{ marginBottom: 16 }}
-        onClick={() => navigate("/customer/create")}
-      >
-        新增客戶
-      </Button>
+      <div style={{ marginTop: 16, display: "flex", justifyContent: "center" }}>
+        <Space size="middle" wrap>
+          <Button type="primary" onClick={() => navigate("/customer/create")}>
+            新增客戶
+          </Button>
+          <Button onClick={() => navigate("/parcel/create")}>建立寄件</Button>
+          <Button onClick={() => navigate("/parcel/track")}>查詢包裹</Button>
+          <Button onClick={() => navigate("/parcel/update")}>更新配送狀態</Button>
+        </Space>
+      </div>
 
-      {/* 建立寄件按鈕（第二個） */}
-      <Button
-        type="default"
-        style={{ marginLeft: 16 }}
-        onClick={() => navigate("/parcel/create")}
-      >
-        建立寄件
-      </Button>
-     
-      <Button
-       type="default"
-       style={{ marginLeft: 16 }}
-       onClick={() => navigate("/parcel/track")}
-      >
-        查詢包裹
-      </Button>
-
-      <Button
-      type="default"
-      style={{ marginLeft: 16 }}
-      onClick={() => navigate("/parcel/update")}
-      >    
-        更新配送狀態
-      </Button>
-
-
-      {/* 表格 */}
-      <Table columns={columns} dataSource={data} style={{ marginTop: 20 }} />
+      <Table
+        style={{ marginTop: 18 }}
+        columns={columns}
+        dataSource={rows.map((x) => ({ ...x, key: x.id }))}
+        pagination={{ pageSize: 5 }}
+      />
     </div>
   );
 }
+

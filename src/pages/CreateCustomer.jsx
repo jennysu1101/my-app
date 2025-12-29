@@ -1,42 +1,51 @@
-import { Form, Input, Button } from "antd";
+import { Form, Input, Button, Space, Typography, message } from "antd";
 import { useNavigate } from "react-router-dom";
+import { createCustomer } from "../store/mockDb";
+
+const { Title } = Typography;
 
 export default function CreateCustomer() {
   const navigate = useNavigate();
-  const [form] = Form.useForm();
 
-  const onSubmit = (values) => {
-    console.log("送出資料:", values);
+  const onFinish = (values) => {
+    createCustomer(values);
+    navigate("/", { replace: true });
   };
 
   return (
-    <div style={{ width: 400, margin: "50px auto" }}>
-      {/* 返回主頁按鈕 */}
-      <Button 
-        type="default" 
-        onClick={() => navigate("/")} 
-        style={{ marginBottom: 16 }}
-      >
-        返回主頁
-      </Button>
+    <div>
+      <Title level={3} style={{ marginTop: 0 }}>
+        新增客戶
+      </Title>
 
-      <h2>新增客戶</h2>
-      <Form form={form} onFinish={onSubmit}>
-        <Form.Item name="name" label="姓名" rules={[{ required: true }]}>
+      <Form layout="vertical" onFinish={onFinish} style={{ marginTop: 16, maxWidth: 520 }}>
+        <Form.Item label="姓名" name="name" rules={[{ required: true }]}>
           <Input />
         </Form.Item>
 
-        <Form.Item name="phone" label="電話" rules={[{ required: true }]}>
+        <Form.Item
+          label="電話"
+          name="phone"
+          rules={[
+            { required: true },
+            { pattern: /^09\d{8}$/, message: "格式：09XXXXXXXX" },
+          ]}
+        >
           <Input />
         </Form.Item>
 
-        <Form.Item name="address" label="地址" rules={[{ required: true }]}>
+        <Form.Item label="地址" name="address" rules={[{ required: true }]}>
           <Input />
         </Form.Item>
 
-        <Button type="primary" htmlType="submit">
-          建立
-        </Button>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 8 }}>
+          <Space>
+            <Button onClick={() => navigate(-1)}>取消</Button>
+            <Button type="primary" htmlType="submit">
+              建立
+            </Button>
+          </Space>
+        </div>
       </Form>
     </div>
   );

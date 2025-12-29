@@ -1,6 +1,8 @@
+import { Button, Card, Descriptions, Form, Input, Select, Space, Typography, message } from "antd";
 import { useState } from "react";
-import { Input, Button, Select, Card, message, Form } from "antd";
-import { useNavigate } from "react-router-dom";
+import { findParcel, addTrackingEvent } from "../store/mockDb";
+
+const { Title } = Typography;
 
 const trackingEventTypes = [
   { value: "PICKUP", label: "已收件" },
@@ -15,82 +17,81 @@ const trackingEventTypes = [
 export default function UpdateParcelStatus() {
   const [trackingNumber, setTrackingNumber] = useState("");
   const [parcel, setParcel] = useState(null);
-  const navigate = useNavigate();
+  const [form] = Form.useForm();
 
-  function mockFetchParcel(trackingNumber) {
-    if (trackingNumber !== "TRK123") return null;
-    return {
-      trackingNumber: "TRK123",
-      sender: "王小明",
-      receiver: "陳大華",
-      status: "配送中",
-    };
-  }
-
-  const searchParcel = () => {
-    const result = mockFetchParcel(trackingNumber);
-    if (!result) {
-      message.error("查無此追蹤碼");
+  const search = () => {
+    const data = findParcel(trackingNumber.trim());
+    if (!data) {
       setParcel(null);
+      message.error("查無此追蹤碼");
       return;
     }
-    setParcel(result);
+    setParcel(data);
   };
 
   const onFinish = (values) => {
-    message.success("包裹狀態已更新！");
-    console.log("TrackingEvent:", values);
+    try {
+      const updated = addTrackingEvent(trackingNumber.trim(), values);
+      setParcel(updated);
+      form.resetFields();
+    } catch (err) {
+      message.error(err?.message || "更新失敗");
+    }
   };
 
   return (
-    <div style={{ width: 600, margin: "40px auto" }}>
-      {/* 返回主頁按鈕 */}
-      <Button 
-        type="default" 
-        onClick={() => navigate("/")} 
-        style={{ marginBottom: 16 }}
-      >
-        返回主頁
-      </Button>
+    <div>
+      <Title level={3} style={{ marginTop: 0 }}>
+        更新配送狀態
+      </Title>
 
-      <h2>更新運送狀態</h2>
-
-      <Input
-        placeholder="請輸入追蹤碼，例如 TRK123"
-        value={trackingNumber}
-        onChange={(e) => setTrackingNumber(e.target.value)}
-        style={{ marginBottom: 16 }}
-      />
-
-      <Button type="primary" onClick={searchParcel}>
-        查詢包裹
-      </Button>
+      <div style={{ marginTop: 16, display: "flex", justifyContent: "center" }}>
+        <Space>
+          <Input
+            style={{ width: 360 }}
+            placeholder="輸入追蹤碼"
+            value={trackingNumber}
+            onChange={(e) => setTrackingNumber(e.target.value)}
+            onPressEnter={search}
+          />
+          <Button type="primary" onClick={search}>
+            查詢
+          </Button>
+        </Space>
+      </div>
 
       {parcel && (
-        <Card title="包裹資訊" style={{ marginTop: 24 }}>
-          <p>追蹤碼：{parcel.trackingNumber}</p>
-          <p>寄件人：{parcel.sender}</p>
-          <p>收件人：{parcel.receiver}</p>
-          <p>目前狀態：{parcel.status}</p>
+        <div style={{ marginTop: 16, display: "grid", gap: 16 }}>
+          <Card title="包裹資訊" style={{ borderRadius: 16 }}>
+            <Descriptions column={2}>
+              <Descriptions.Item label="追蹤碼">{parcel.trackingNumber}</Descriptions.Item>
+              <Descriptions.Item label="目前狀態">{parcel.status}</Descriptions.Item>
+              <Descriptions.Item label="寄件人">{parcel.sender}</Descriptions.Item>
+              <Descriptions.Item label="收件人">{parcel.receiver}</Descriptions.Item>
+            </Descriptions>
+          </Card>
 
-          <h3 style={{ marginTop: 20 }}>新增物流事件</h3>
+          <Card title="新增物流事件" style={{ borderRadius: 16 }}>
+            <Form form={form} layout="vertical" onFinish={onFinish}>
+              <Form.Item label="事件類型" name="eventType" rules={[{ required: true }]}>
+                <Select placeholder="選擇狀態" options={trackingEventTypes} />
+              </Form.Item>
 
-          <Form onFinish={onFinish} layout="vertical">
-            <Form.Item label="新的配送狀態" name="eventType" rules={[{ required: true }]}>
-              <Select options={trackingEventTypes} placeholder="請選擇狀態" />
-            </Form.Item>
+              <Form.Item label="備註" name="remarks">
+                <Input.TextArea rows={3} />
+              </Form.Item>
 
-            <Form.Item label="備註" name="remarks">
-              <Input.TextArea rows={3} />
-            </Form.Item>
-
-            <Form.Item>
-              <Button type="primary" htmlType="submit">
-                更新狀態
-              </Button>
-            </Form.Item>
-          </Form>
-        </Card>
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <Space>
+                  <Button onClick={() => form.resetFields()}>清除</Button>
+                  <Button type="primary" htmlType="submit">
+                    更新狀態
+                  </Button>
+                </Space>
+              </div>
+            </Form>
+          </Card>
+        </div>
       )}
     </div>
   );
